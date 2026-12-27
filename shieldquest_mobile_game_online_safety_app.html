@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>ShieldQuest — Mobile Safety Game</title>
+  <style>
+    :root {
+      --bg-outer: #0f172a;
+      --bg-app: #f6f8fc;
+      --surface: #ffffff;
+      --surface-2: #eef2f8;
+      --ink: #0f172a;
+      --muted: #5b687d;
+      --line: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --indigo-soft: #eef2ff;
+      --set: #0d9488;
+      --set-soft: #e6fffb;
+      --think: #d97706;
+      --think-soft: #fffbeb;
+      --report: #e11d48;
+      --report-soft: #fff1f2;
+      --engage: #0284c7;
+      --engage-soft: #e0f2fe;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --radius-lg: 20px;
+      --radius-md: 15px;
+      --radius-sm: 11px;
+      --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --shadow-btn: 0 4px 0 rgba(15, 23, 42, 0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-outer);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    /* Desktop Phone Frame / Mobile Full-Bleed */
+    .phone-shell {
+      width: 100%;
+      max-width: 448px;
+      min-height: 100dvh;
+      background: var(--bg-app);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 540px) {
+      body { padding: 18px 12px; align-items: center; }
+      .phone-shell {
+        min-height: min(880px, 95dvh);
+        height: min(880px, 95dvh);
+        border-radius: 34px;
+        border: 8px solid #1e293b;
+        overflow: hidden;
+      }
+    }
+
+    /* Top Game HUD */
+    .hud {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .hud-pill.hearts { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+    .hud-pill.streak { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    .hud-pill.xp { background: var(--indigo-soft); border-color: #c7d2fe; color: var(--indigo-dark); }
+    .hud-pill.age {
+      background: var(--set-soft);
+      border-color: #99f6e4;
+      color: #115e59;
+      cursor: pointer;
+    }
+    .xp-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--indigo), #06b6d4);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Scrollable Game Viewport */
+    .viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Bottom Game Dock */
+    .dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 25;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+      gap: 3px;
+    }
+    .dock-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 13px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .dock-btn.active {
+      background: var(--indigo-soft);
+      color: var(--indigo-dark);
+    }
+
+    /* Cards & Typography */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+    }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .xs { font-size: 11.5px; }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag-demo { background: var(--indigo-soft); color: var(--indigo-dark); border: 1px solid #c7d2fe; }
+    .tag-set { background: var(--set-soft); color: #115e59; }
+    .tag-think { background: var(--think-soft); color: #92400e; }
+    .tag-report { background: var(--report-soft); color: #9f1239; }
+    .tag-engage { background: var(--engage-soft); color: #075985; }
+
+    /* Tactile Game Buttons */
+    .gbtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .gbtn:active { transform: translateY(2px); }
+    .gbtn-primary { background: var(--indigo); color: #fff; box-shadow: 0 3px 0 var(--indigo-dark); }
+    .gbtn-success { background: var(--ok); color: #fff; box-shadow: 0 3px 0 #047857; }
+    .gbtn-danger { background: var(--report); color: #fff; box-shadow: 0 3px 0 #be123c; }
+    .gbtn-ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+    .gbtn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .gbtn-full { width: 100%; }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-family: inherit;
+      padding: 10px 12px;
+    }
+    .textarea { min-height: 98px; resize: vertical; }
+    .input:focus, .textarea:focus, .select:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    /* Mascot Stage */
+    .mascot-banner {
+      background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #0284c7 100%);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+    .mascot-tap {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 18px;
+      padding: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bubble {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 14px 14px 14px 4px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      margin-top: 6px;
+    }
+
+    /* Quest Path Nodes */
+    .path-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .node-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .node-row.offset-left { padding-left: 8px; }
+    .node-row.offset-right { padding-left: 36px; }
+    .node-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 22px;
+      border: 3px solid #fff;
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
+      transition: transform 0.1s ease;
+    }
+    .node-btn:active { transform: translateY(3px); }
+    .node-meta {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Pip Animations */
+    @keyframes pipFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes pipBounce {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.14, 0.88) translateY(-6px); }
+      60% { transform: scale(0.95, 1.06) translateY(-2px); }
+      100% { transform: scale(1); }
+    }
+    @keyframes pipBlink {
+      0%, 90%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.12); }
+    }
+    .pip-float { display: inline-flex; animation: pipFloat 3.2s ease-in-out infinite; }
+    .pip-bounce { display: inline-flex; animation: pipBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .pip-eye { transform-origin: center; transform-box: fill-box; animation: pipBlink 4.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .pip-float, .pip-bounce, .pip-eye { animation: none !important; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 90;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Two-Step Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #fff;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Checklist & Log */
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .ticket-row {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: var(--surface-2);
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell" id="app">
+    <!-- Top Game HUD -->
+    <header class="hud" aria-label="Game status HUD">
+      <div class="hud-row">
+        <span class="hud-pill hearts" id="hud-hearts" title="Hearts / Lives">3</span>
+        <span class="hud-pill streak" id="hud-streak" title="Daily Streak">3d</span>
+        <span class="hud-pill xp" id="hud-xp" title="XP &amp; Level">Lv.1 • 60 XP</span>
+        <button type="button" class="hud-pill age" id="hud-age-toggle" title="Toggle Age Mode">17–24</button>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" id="hud-xp-bar" style="width:20%;"></div></div>
+    </header>
+
+    <!-- Main Scrollable View -->
+    <main class="viewport" id="viewport" aria-live="polite"></main>
+
+    <!-- Bottom Game Dock -->
+    <nav class="dock" id="dock" aria-label="Game navigation"></nav>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Two-Step Reset Modal -->
+  <div class="modal-bg" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card">
+      <div class="row">
+        <span class="pip-float" id="modal-pip"></span>
+        <div>
+          <h3 id="reset-title" style="margin:0;font-size:17px;font-weight:900;">Reset Game Save?</h3>
+          <p class="xs muted mt-1" style="margin:0;">Step 1 of 2: Clears hearts, XP, drills &amp; demo tickets.</p>
+        </div>
+      </div>
+      <div class="row mt-3" style="justify-content:flex-end;">
+        <button type="button" class="gbtn gbtn-ghost gbtn-sm" id="reset-cancel">Cancel</button>
+        <button type="button" class="gbtn gbtn-danger gbtn-sm" id="reset-confirm">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // SAFE STORAGE (localStorage with in-memory fallback)
+      // =====================================================================
+      const STORAGE_KEY = 'shieldquest_mobile_v3';
+      const memStore = new Map();
+
+      function readStore(key) {
+        try {
+          if (window.localStorage) {
+            const val = window.localStorage.getItem(key);
+            if (val !== null) return val;
+          }
+        } catch (_err) { /* sandboxed */ }
+        return memStore.has(key) ? memStore.get(key) : null;
+      }
+
+      function writeStore(key, val) {
+        memStore.set(key, val);
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(key, val);
+          }
+        } catch (_err) { /* sandboxed */ }
+      }
+
+      // =====================================================================
+      // GAME DATA (IMDA 4 Actions + Rose/Thorn/Bud + SG Resources)
+      // =====================================================================
+      const TABS = [
+        { id: 'quest', label: 'Quest' },
+        { id: 'scan', label: 'Scan' },
+        { id: 'toolkit', label: 'Toolkit' },
+        { id: 'help', label: 'Help' },
+        { id: 'profile', label: 'Profile' }
+      ];
+
+      const ACTION_META = {
+        SET: { key: 'SET', name: 'SET', title: 'Set Boundaries', color: '#0d9488', tag: 'tag-set' },
+        THINK: { key: 'THINK', name: 'THINK', title: 'Pause & Verify', color: '#d97706', tag: 'tag-think' },
+        REPORT: { key: 'REPORT', name: 'REPORT', title: 'Block & Report', color: '#e11d48', tag: 'tag-report' },
+        ENGAGE: { key: 'ENGAGE', name: 'ENGAGE', title: 'Support & Escalate', color: '#0284c7', tag: 'tag-engage' }
+      };
+
+      const PIP_QUOTES = [
+        'Tap me for tips! Combo x2+ doubles your XP—watch for urgency traps.',
+        'Comforting a friend is great; helping them screenshot & report breaks the support ceiling.',
+        'Even confident gamers fall for fake OTP/deposit prompts. Test your reflexes!',
+        'No external uploads here—your scans and tickets stay local in this demo.'
+      ];
+
+      const BASE_QUESTS = [
+        {
+          id: 'q-set',
+          action: 'SET',
+          xp: 30,
+          title: 'Live Location Leak',
+          chat: [
+            { who: 'Peer', text: 'Posted a café story with my poly block tagged.' },
+            { who: 'Stranger DM', text: 'Which level you sitting at rn? Come say hi' }
+          ],
+          copy: {
+            '13-16': 'Someone you do not know asks which bus stop or classroom block you are at right now.',
+            '17-24': 'A stranger DMs asking which floor of your campus library/café you are sitting on.'
+          },
+          prompt: 'Pick your fastest safe move:',
+          options: [
+            { text: 'Archive live tag, restrict DMs & block', ok: true, why: 'Removes real-time location cues and shuts down contact.' },
+            { text: 'Reply "leaving in 5 mins"', ok: false, why: 'Still confirms you are on-site right now.' },
+            { text: 'Ask group chat who they are', ok: false, why: 'Escalates drama without locking your privacy.' }
+          ]
+        },
+        {
+          id: 'q-think',
+          action: 'THINK',
+          xp: 35,
+          title: 'Task-Deposit Trap',
+          chat: [
+            { who: 'Recruiter', text: 'Earn S$320/day liking reels! Remote & easy.' },
+            { who: 'Recruiter', text: 'Send S$25 refundable deposit + OTP to unlock.' }
+          ],
+          copy: {
+            '13-16': 'A chat invite promises free game gems if you pay a small fee and enter your login code.',
+            '17-24': 'A Telegram "part-time" recruiter asks for a task deposit and verification code.'
+          },
+          prompt: 'Spot the red flag:',
+          options: [
+            { text: 'Deposits & OTPs to get paid = scam trap', ok: true, why: 'Legitimate work never demands upfront deposits or OTPs.' },
+            { text: 'Safe if they send S$2 first', ok: false, why: 'Scammers often use tiny bait payouts to build false trust.' },
+            { text: 'Forward to friends to test', ok: false, why: 'Never pass unverified links to classmates.' }
+          ]
+        },
+        {
+          id: 'q-report',
+          action: 'REPORT',
+          xp: 40,
+          title: 'Altered Photo Pile-On',
+          chat: [
+            { who: 'Anon', text: 'Edited pic of @sam is up—repost before it drops' },
+            { who: 'GC', text: 'Bro everyone quote it' }
+          ],
+          copy: {
+            '13-16': 'A group chat shares an edited photo of a classmate to mock them.',
+            '17-24': 'A thread pushes a non-consensual edit and dares users to quote-repost.'
+          },
+          prompt: 'How do you act cleanly?',
+          options: [
+            { text: 'Save evidence, report in-app, do NOT repost', ok: true, why: 'Preserves context for moderators without amplifying harm.' },
+            { text: 'Quote-post to call them out', ok: false, why: 'Amplifies the harmful image to more feeds.' },
+            { text: 'Ignore & stay in the chat', ok: false, why: 'Leaves the target isolated and content active.' }
+          ]
+        },
+        {
+          id: 'q-engage',
+          action: 'ENGAGE',
+          xp: 50,
+          title: 'Speak-Up Escalation',
+          chat: [
+            { who: 'Friend', text: 'They’re threatening to leak my chats unless I pay.' },
+            { who: 'Friend', text: 'Please don’t tell any adult, I already said sorry.' }
+          ],
+          copy: {
+            '13-16': 'Your friend is being blackmailed online and begs you not to tell a parent or teacher.',
+            '17-24': 'A close friend shares sextortion/leak threats after you already gave passive comfort.'
+          },
+          prompt: 'Break the support ceiling:',
+          options: [
+            { text: 'Use a speak-up script: save proof & loop in adult/SPF', ok: true, why: 'Moves from passive comfort to safe, structured escalation.' },
+            { text: 'Tell them to pay once so it stops', ok: false, why: 'Paying extortionists almost always triggers more demands.' },
+            { text: 'Leave on read to stay out of it', ok: false, why: 'Silence deepens coercion and isolation.' }
+          ]
+        }
+      ];
+
+      const SCAN_SAMPLES = [
+        { label: 'Job Scam', text: 'Part-time remote S$350/day liking videos. Pay S$25 refundable deposit and send OTP.' },
+        { label: 'Pile-On', text: 'Everyone report @alex and repost that edited photo so they deactivate lol' },
+        { label: 'Health Hoax', text: 'Doctors hiding this miracle cure—100% guaranteed, drink undiluted oil now!' },
+        { label: 'Safe Chat', text: 'Hey are we still meeting at the library at 3pm for slides?' }
+      ];
+
+      const SCRIPTS = [
+        { title: 'Friend-to-Reporter', text: 'Hey, you didn’t cause this. Let’s pause, take screenshots without replying, and report it together or talk to a trusted counsellor/SPF.' },
+        { title: 'Group Chat Check', text: 'Let’s not forward or repost that—it crosses the line. If anyone needs help reporting, I can sit with you while we do it.' },
+        { title: 'Scam Pause', text: 'Hold up—even if it looks urgent, don’t click that link or share OTPs. Check ScamShield or official channels first.' }
+      ];
+
+      const PLATFORMS = [
+        { name: 'TikTok', tip: 'Hold comment/video → Report → harm category → Block → switch to Private.' },
+        { name: 'Instagram', tip: 'Tap ••• → Report → bullying/nudity/scam → Restrict or Block.' },
+        { name: 'Telegram', tip: 'Tap header → Report → scam/abuse → Block & enable 2-Step Verification.' },
+        { name: 'WhatsApp', tip: 'Chat → Report contact/group → Block → enable Passkey/2FA.' },
+        { name: 'X', tip: 'Tap ••• → Report post → Block & mute harmful keywords.' }
+      ];
+
+      const HOTLINES = [
+        { name: 'ScamShield (SG)', detail: 'scamshield.gov.sg • 1799' },
+        { name: 'Tinkle Friend', detail: '1800-274-4788 (Youth support)' },
+        { name: 'SOS (24/7 Crisis)', detail: '1-767 (Self-harm / distress)' },
+        { name: 'TOUCH Cyber Wellness', detail: '1800-377-2252' },
+        { name: 'IMDA Digital for Life', detail: 'digitalforlife.gov.sg' },
+        { name: 'Singapore Police Force', detail: '999 (Emergency) • eservices.police.gov.sg' }
+      ];
+
+      const BADGES = [
+        { id: 'scanner', name: 'Scanner Pro', desc: 'Run 1+ safety scan', ok: (s) => s.scans >= 1 },
+        { id: 'driller', name: 'Habit Runner', desc: 'Clear 1+ quest node', ok: (s) => s.cleared.length >= 1 },
+        { id: 'combo', name: 'Combo Streak', desc: 'Hit Combo x2 or higher', ok: (s) => s.bestCombo >= 2 },
+        { id: 'reporter', name: 'Support Breaker', desc: 'Copy script or log ticket', ok: (s) => s.copied >= 1 || s.tickets.length >= 1 }
+      ];
+
+      // =====================================================================
+      // STATE & PERSISTENCE
+      // =====================================================================
+      function defaultState() {
+        return {
+          tab: 'quest',
+          ageMode: '17-24',
+          hearts: 3,
+          maxHearts: 3,
+          streak: 3,
+          xp: 60,
+          combo: 1,
+          bestCombo: 1,
+          cleared: [],
+          customQuests: [],
+          checklist: { twoFa: true, privacy: false, dmFilter: true, adult: false },
+          tickets: [
+            { id: 'SQ-204', cat: 'Scam / Phishing DM', platform: 'Telegram', status: 'Demo Reviewed' }
+          ],
+          scans: 0,
+          copied: 0
+        };
+      }
+
+      function loadState() {
+        const raw = readStore(STORAGE_KEY);
+        if (!raw) return defaultState();
+        try {
+          const p = JSON.parse(raw);
+          const d = defaultState();
+          return Object.assign(d, p, {
+            checklist: Object.assign(d.checklist, p.checklist || {}),
+            cleared: Array.isArray(p.cleared) ? p.cleared : [],
+            customQuests: Array.isArray(p.customQuests) ? p.customQuests : [],
+            tickets: Array.isArray(p.tickets) ? p.tickets : d.tickets
+          });
+        } catch (_err) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let activeQuestId = BASE_QUESTS[0].id;
+      let questFeedback = null;
+      let pipQuoteIdx = 0;
+      let lastScan = null;
+      let previewUrl = '';
+      let previewName = '';
+      let toastTimer = null;
+
+      function saveState() {
+        writeStore(STORAGE_KEY, JSON.stringify(state));
+        renderHud();
+      }
+
+      function esc(v) {
+        return String(v == null ? '' : v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+
+      function copyToClip(text, label) {
+        const done = () => {
+          state.copied += 1;
+          saveState();
+          toast((label || 'Copied') + '!');
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, done) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          done();
+        } catch (_err) {
+          toast('Copy unavailable');
+        }
+      }
+
+      // =====================================================================
+      // PIP MASCOT SVG (5 moods + blink/float/bounce)
+      // =====================================================================
+      function pipSvg(mood, size) {
+        const s = size || 72;
+        const m = mood || 'happy';
+
+        let eyes = `
+          <g class="pip-eye"><circle cx="44" cy="54" r="7.5" fill="#0f172a"/><circle cx="46.5" cy="51.2" r="2.8" fill="#fff"/></g>
+          <g class="pip-eye"><circle cx="76" cy="54" r="7.5" fill="#0f172a"/><circle cx="78.5" cy="51.2" r="2.8" fill="#fff"/></g>
+        `;
+        let brows = '';
+        let mouth = '<path d="M55 64 Q60 69 65 64" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+        let prop = '<ellipse cx="97" cy="68" rx="7" ry="10.5" transform="rotate(-22 97 68)" fill="#4338ca"/>';
+
+        if (m === 'cheering') {
+          eyes = '<path d="M36 55 Q44 46 52 55" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M68 55 Q76 46 84 55" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
+          mouth = '<path d="M53 63 Q60 73 67 63 Z" fill="#fb7185" stroke="#0f172a" stroke-width="2"/>';
+          prop = '<path d="M20 26 L23 20 L26 26 L32 29 L26 32 L23 38 L20 32 L14 29 Z" fill="#fbbf24"/>';
+        } else if (m === 'detective') {
+          brows = '<path d="M36 44 Q44 41 51 45 M69 44 Q76 42 84 44" stroke="#312e81" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+          prop = '<g transform="translate(72,56)"><circle cx="12" cy="12" r="9.5" fill="#e0f2fe" fill-opacity="0.85" stroke="#0d9488" stroke-width="3"/><line x1="19" y1="19" x2="28" y2="28" stroke="#0d9488" stroke-width="4" stroke-linecap="round"/></g>';
+        } else if (m === 'concerned') {
+          brows = '<path d="M37 45 L50 42 M83 45 L70 42" stroke="#312e81" stroke-width="2.4" stroke-linecap="round"/>';
+          mouth = '<path d="M55 67 Q60 63 65 67" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+          prop = '<circle cx="96" cy="28" r="9.5" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="96" y="32.5" text-anchor="middle" font-size="12" font-weight="900" fill="#92400e">!</text>';
+        } else if (m === 'supportive') {
+          eyes = '<path d="M37 54 Q44 58 51 54" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M69 54 Q76 58 83 54" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/>';
+          prop = '<path d="M92 26 C92 22 97 21 99 25 C101 21 106 22 106 26 C106 31 99 36 99 36 C99 36 92 31 92 26 Z" fill="#fb7185"/>';
+        }
+
+        return `
+          <svg viewBox="0 0 120 120" width="${s}" height="${s}" role="img" aria-label="Pip mascot (${esc(m)})">
+            <ellipse cx="60" cy="109" rx="28" ry="5.5" fill="#0f172a" fill-opacity="0.14"/>
+            <path d="M28 36 Q24 14 44 26 Z" fill="#3730a3"/>
+            <path d="M92 36 Q96 14 76 26 Z" fill="#3730a3"/>
+            <ellipse cx="24" cy="73" rx="7.5" ry="11.5" transform="rotate(18 24 73)" fill="#4f46e5"/>
+            <rect x="22" y="24" width="76" height="78" rx="36" fill="#6366f1"/>
+            <ellipse cx="60" cy="78" rx="24" ry="19" fill="#eef2ff"/>
+            <path d="M60 72 L70 76 V84 C70 90 65.5 94 60 96 C54.5 94 50 90 50 84 V76 Z" fill="#0d9488"/>
+            <path d="M56.5 84 L59 86.5 L64 81" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <ellipse cx="60" cy="54" rx="30" ry="22" fill="#fff"/>
+            <ellipse cx="36" cy="60" rx="5.5" ry="3.2" fill="#fda4af" fill-opacity="0.8"/>
+            <ellipse cx="84" cy="60" rx="5.5" ry="3.2" fill="#fda4af" fill-opacity="0.8"/>
+            <ellipse cx="47" cy="103" rx="7.5" ry="4" fill="#f59e0b"/>
+            <ellipse cx="73" cy="103" rx="7.5" ry="4" fill="#f59e0b"/>
+            ${brows}${eyes}${mouth}${prop}
+          </svg>
+        `;
+      }
+
+      function dockIcon(id) {
+        const d = {
+          quest: '<path d="M12 2L4 6v6c0 5.5 3.4 10.7 8 12 4.6-1.3 8-6.5 8-12V6l-8-4z"/>',
+          scan: '<circle cx="11" cy="11" r="6.5"/><line x1="16" y1="16" x2="21" y2="21"/>',
+          toolkit: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12h8"/>',
+          help: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+          profile: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.5-6 8-6s8 2.5 8 6"/>'
+        };
+        return `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d[id] || ''}</svg>`;
+      }
+
+      // =====================================================================
+      // HUD & DOCK
+      // =====================================================================
+      function renderHud() {
+        const level = Math.floor(state.xp / 100) + 1;
+        const pct = state.xp % 100;
+        const h = document.getElementById('hud-hearts');
+        const s = document.getElementById('hud-streak');
+        const x = document.getElementById('hud-xp');
+        const a = document.getElementById('hud-age-toggle');
+        const b = document.getElementById('hud-xp-bar');
+        if (h) h.textContent = `♥ ${state.hearts}/${state.maxHearts}`;
+        if (s) s.textContent = `🔥 ${state.streak}d`;
+        if (x) x.textContent = `Lv.${level} • ${state.xp} XP`;
+        if (a) a.textContent = state.ageMode;
+        if (b) b.style.width = `${Math.max(8, pct)}%`;
+
+        document.querySelectorAll('.dock-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === state.tab);
+        });
+      }
+
+      function buildDock() {
+        const dock = document.getElementById('dock');
+        if (!dock) return;
+        dock.innerHTML = TABS.map((t) => `
+          <button type="button" class="dock-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
+            ${dockIcon(t.id)}
+            <span>${esc(t.label)}</span>
+          </button>
+        `).join('');
+      }
+
+      // =====================================================================
+      // VIEW 1: QUEST MAP + BRANCHING CHAT DRILLS
+      // =====================================================================
+      function allQuests() {
+        return BASE_QUESTS.concat(state.customQuests);
+      }
+
+      function renderQuest() {
+        const quests = allQuests();
+        const q = quests.find((item) => item.id === activeQuestId) || quests[0];
+        activeQuestId = q.id;
+        const meta = ACTION_META[q.action] || ACTION_META.SET;
+        const copy = q.copy[state.ageMode] || q.copy['17-24'] || q.copy['13-16'];
+
+        const pathHtml = quests.map((item, idx) => {
+          const m = ACTION_META[item.action] || ACTION_META.SET;
+          const done = state.cleared.includes(item.id);
+          const sel = item.id === q.id;
+          const offset = idx % 2 === 0 ? 'offset-left' : 'offset-right';
+          return `
+            <div class="node-row ${offset}">
+              <button type="button" class="node-btn" data-pick-quest="${esc(item.id)}" style="background:${done ? '#059669' : m.color};outline:${sel ? '3px solid #4f46e5' : 'none'};">
+                <span>${done ? '✓' : esc(m.name)}</span>
+                <span class="xs">+${item.xp}</span>
+              </button>
+              <div class="node-meta">
+                <div class="between">
+                  <span class="tag ${m.tag}">${esc(m.name)}</span>
+                  <span class="xs muted">${done ? 'Cleared' : 'Ready'}</span>
+                </div>
+                <div style="font-weight:800;font-size:13.5px;margin-top:4px;">${esc(item.title)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const chatHtml = (q.chat || []).map((msg) => `
+          <div style="background:var(--surface-2);border-radius:12px;padding:8px 11px;font-size:12.5px;">
+            <strong style="color:var(--indigo-dark);">${esc(msg.who)}:</strong> ${esc(msg.text)}
+          </div>
+        `).join('');
+
+        let fbHtml = '';
+        if (questFeedback) {
+          const ok = questFeedback.ok;
+          fbHtml = `
+            <div class="mt-3" style="padding:12px;border-radius:14px;background:${ok ? 'var(--ok-soft)' : 'var(--report-soft)'};border:1px solid ${ok ? '#a7f3d0' : '#fecdd3'};">
+              <div class="row">
+                <span class="${ok ? 'pip-bounce' : ''}">${pipSvg(ok ? 'cheering' : 'concerned', 50)}</span>
+                <div style="flex:1;">
+                  <div style="font-weight:900;font-size:13.5px;color:${ok ? '#065f46' : '#9f1239'};">${ok ? `Combo x${state.combo}! +${questFeedback.gain} XP` : 'Heart lost (-1 ♥) — try again'}</div>
+                  <div class="xs mt-1">${esc(questFeedback.why)}</div>
+                </div>
+              </div>
+              <div class="mt-2">
+                ${ok
+                  ? '<button type="button" class="gbtn gbtn-success gbtn-sm gbtn-full" id="next-quest-btn">Next Quest Node →</button>'
+                  : '<button type="button" class="gbtn gbtn-ghost gbtn-sm gbtn-full" id="retry-quest-btn">Retry Choice</button>'
+                }
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <section class="mascot-banner">
+            <button type="button" class="mascot-tap" id="pip-tap" title="Tap Pip">
+              <span class="pip-float" id="pip-anim">${pipSvg('happy', 68)}</span>
+            </button>
+            <div style="flex:1;min-width:0;">
+              <div class="between">
+                <span class="tag" style="background:rgba(255,255,255,0.2);color:#fff;">Combo x${state.combo}</span>
+                <span class="xs" style="opacity:0.9;">${state.cleared.length}/${quests.length} cleared</span>
+              </div>
+              <div class="bubble" id="pip-quote">${esc(PIP_QUOTES[pipQuoteIdx])}</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="between">
+              <span class="tag ${meta.tag}">${esc(meta.name)} • ${esc(state.ageMode)}</span>
+              <span class="xs muted">+${q.xp} XP</span>
+            </div>
+            <h2 style="margin:8px 0 4px;font-size:17px;font-weight:900;">${esc(q.title)}</h2>
+            <p class="small muted" style="margin:0 0 10px;">${esc(copy)}</p>
+            <div class="stack" style="gap:6px;margin-bottom:10px;">${chatHtml}</div>
+            <div style="font-weight:800;font-size:13px;margin-bottom:6px;">${esc(q.prompt)}</div>
+            <div class="stack" style="gap:7px;">
+              ${q.options.map((o, i) => `
+                <button type="button" class="gbtn gbtn-ghost" style="justify-content:flex-start;text-align:left;" data-q-opt="${i}">${esc(o.text)}</button>
+              `).join('')}
+            </div>
+            ${fbHtml}
+          </section>
+
+          <section class="card">
+            <div style="font-weight:900;font-size:14px;margin-bottom:8px;">IMDA 4-Action Quest Map</div>
+            <div class="path-wrap">${pathHtml}</div>
+          </section>
+
+          <section class="card">
+            <div style="font-weight:900;font-size:14px;">Custom Scenario Builder</div>
+            <p class="xs muted mt-1" style="margin:0 0 8px;">Add a peer scenario to your local quest map.</p>
+            <input class="input" id="cq-title" placeholder="Scenario title (e.g., Fake CCA Link)" />
+            <div class="row mt-2">
+              <select class="select" id="cq-action" style="flex:1;">
+                <option value="SET">SET</option>
+                <option value="THINK">THINK</option>
+                <option value="REPORT">REPORT</option>
+                <option value="ENGAGE">ENGAGE</option>
+              </select>
+              <button type="button" class="gbtn gbtn-primary gbtn-sm" id="cq-add">Add Node</button>
+            </div>
+            <textarea class="textarea mt-2" id="cq-copy" style="min-height:66px;" placeholder="Describe the situation..."></textarea>
+          </section>
+        `;
+      }
+
+      // =====================================================================
+      // VIEW 2: AI SAFETY CHECKER (DEMO MODE)
+      // =====================================================================
+      function analyzeText(text, hasFile) {
+        const clean = (text || '').trim();
+        const low = clean.toLowerCase();
+        const hits = [];
+        let score = 0;
+
+        if (/otp|deposit|refundable|crypto|part-time|like videos|singpass|bank/.test(low)) {
+          score += 3; hits.push('Scam / deposit / OTP indicator');
+        }
+        if (/report @|repost|kill yourself|kys|worthless|expose|leak|deactivate/.test(low)) {
+          score += 3; hits.push('Cyberbullying / pile-on / extortion cue');
+        }
+        if (/miracle cure|doctors hiding|100% guaranteed|undiluted|bleach/.test(low)) {
+          score += 2; hits.push('Sensational / health misinformation cue');
+        }
+        if (/urgent|immediately|rn|last chance|within 1 hour/.test(low)) {
+          score += 2; hits.push('Urgency pressure tactic');
+        }
+        if (hasFile) {
+          score += 1; hits.push('Local screenshot preview attached (no OCR)');
+        }
+        if (!hits.length) hits.push('No common heuristic triggers detected');
+
+        const level = score >= 4 ? 'High Risk' : score >= 2 ? 'Moderate Risk' : 'Low Risk';
+        const mood = score >= 4 ? 'concerned' : score >= 2 ? 'detective' : 'happy';
+        const script = score >= 4
+          ? 'Hey, I got a risky message and saved screenshots without clicking. Let’s report it and loop in a trusted adult.'
+          : 'Pause before replying—let’s verify this on ScamShield or official channels first.';
+
+        return { text: clean || '(Screenshot only)', score, level, mood, hits, script };
+      }
+
+      function renderScan() {
+        const preview = previewUrl
+          ? `<div class="mt-2"><div class="xs muted">Local preview: ${esc(previewName)}</div><img src="${previewUrl}" alt="Screenshot preview" style="max-height:150px;border-radius:12px;border:1px solid var(--line);margin-top:4px;" /></div>`
+          : '';
+
+        let out = '';
+        if (lastScan) {
+          out = `
+            <div class="card">
+              <div class="row">
+                <span class="pip-float">${pipSvg(lastScan.mood, 54)}</span>
+                <div>
+                  <span class="tag tag-demo">${esc(lastScan.level)} • Score ${lastScan.score}</span>
+                  <div class="xs muted mt-1">Uncertainty note: Demo heuristics are not a definitive verdict.</div>
+                </div>
+              </div>
+              <ul class="small mt-2" style="margin:8px 0 10px;padding-left:18px;">
+                ${lastScan.hits.map((h) => `<li>${esc(h)}</li>`).join('')}
+              </ul>
+              <button type="button" class="gbtn gbtn-ghost gbtn-sm gbtn-full" id="copy-scan-script">Copy Speak-Up Script</button>
+            </div>
+          `;
+        }
+
+        return `
+          <section class="card">
+            <div class="between">
+              <span class="tag tag-demo">Demo Mode • Local AI</span>
+              <span class="pip-float">${pipSvg('detective', 46)}</span>
+            </div>
+            <h2 style="margin:6px 0 4px;font-size:18px;font-weight:900;">AI Safety Checker</h2>
+            <p class="xs muted" style="margin:0 0 10px;">Heuristic text check + local screenshot preview. Zero server uploads.</p>
+            <div class="row" style="margin-bottom:8px;">
+              ${SCAN_SAMPLES.map((s, i) => `<button type="button" class="gbtn gbtn-ghost gbtn-sm" data-scan-sample="${i}">${esc(s.label)}</button>`).join('')}
+            </div>
+            <textarea class="textarea" id="scan-input" placeholder="Paste suspicious DM, caption, or link...">${esc(lastScan ? lastScan.text : '')}</textarea>
+            <div class="row mt-2" style="justify-content:space-between;">
+              <label class="gbtn gbtn-ghost gbtn-sm" style="cursor:pointer;">
+                Screenshot
+                <input type="file" accept="image/*" id="scan-file" style="display:none;" />
+              </label>
+              <div class="row">
+                <button type="button" class="gbtn gbtn-ghost gbtn-sm" id="scan-clear">Clear</button>
+                <button type="button" class="gbtn gbtn-primary gbtn-sm" id="scan-run">Scan Now</button>
+              </div>
+            </div>
+            ${preview}
+          </section>
+          ${out}
+        `;
+      }
+
+      // =====================================================================
+      // VIEW 3: SAFETY TOOLKIT
+      // =====================================================================
+      function renderToolkit() {
+        const checks = [
+          { key: 'twoFa', label: 'Enable 2FA / Passkeys on social & chat apps' },
+          { key: 'privacy', label: 'Turn off live location & review account privacy' },
+          { key: 'dmFilter', label: 'Restrict DMs & filter comments from strangers' },
+          { key: 'adult', label: 'Save a trusted adult / counsellor contact' }
+        ];
+
+        return `
+          <section class="card">
+            <h2 style="margin:0 0 8px;font-size:17px;font-weight:900;">Safety Checklist</h2>
+            <div class="stack" style="gap:7px;">
+              ${checks.map((c) => `
+                <label class="check-item">
+                  <input type="checkbox" data-chk="${c.key}" ${state.checklist[c.key] ? 'checked' : ''} />
+                  <span class="small" style="font-weight:700;">${esc(c.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 style="margin:0 0 8px;font-size:17px;font-weight:900;">Speak-Up Scripts</h2>
+            <div class="stack" style="gap:8px;">
+              ${SCRIPTS.map((s, i) => `
+                <div class="ticket-row">
+                  <div class="between">
+                    <strong class="small">${esc(s.title)}</strong>
+                    <button type="button" class="gbtn gbtn-ghost gbtn-sm" data-copy-script="${i}">Copy</button>
+                  </div>
+                  <p class="xs muted mt-1" style="margin:0;">${esc(s.text)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 style="margin:0 0 8px;font-size:17px;font-weight:900;">Block &amp; Report Guides</h2>
+            <div class="stack" style="gap:7px;">
+              ${PLATFORMS.map((p) => `
+                <div class="ticket-row">
+                  <strong class="small">${esc(p.name)}</strong>
+                  <div class="xs muted mt-1">${esc(p.tip)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      // =====================================================================
+      // VIEW 4: REPORT & GET HELP
+      // =====================================================================
+      function renderHelp() {
+        return `
+          <section class="mascot-banner">
+            <span class="pip-float">${pipSvg('supportive', 62)}</span>
+            <div>
+              <div style="font-weight:900;font-size:15px;">Report Path Tracker</div>
+              <div class="xs" style="opacity:0.92;">1. Screenshot → 2. Block/Report → 3. Trusted Adult / SPF</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 style="margin:0 0 8px;font-size:16px;font-weight:900;">Guided Report Log (Demo)</h2>
+            <form id="ticket-form" class="stack" style="gap:8px;">
+              <select class="select" id="ticket-cat" required>
+                <option value="">Concern category...</option>
+                <option value="Scam / Phishing DM">Scam / Phishing DM</option>
+                <option value="Cyberbullying / Harassment">Cyberbullying / Harassment</option>
+                <option value="Extortion / Non-Consensual Media">Extortion / Non-Consensual Media</option>
+                <option value="Harmful / Self-Harm Content">Harmful / Self-Harm Content</option>
+              </select>
+              <div class="row">
+                <select class="select" id="ticket-plat" style="flex:1;" required>
+                  <option value="">Platform...</option>
+                  <option value="TikTok">TikTok</option>
+                  <option value="Instagram">Instagram</option>
+                  <option value="Telegram">Telegram</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="X">X</option>
+                </select>
+                <button type="submit" class="gbtn gbtn-primary gbtn-sm">Log Ticket</button>
+              </div>
+            </form>
+            <div class="stack mt-3" style="gap:7px;">
+              ${state.tickets.map((t) => `
+                <div class="ticket-row between">
+                  <div>
+                    <strong class="small">${esc(t.id)} • ${esc(t.cat)}</strong>
+                    <div class="xs muted">${esc(t.platform)}</div>
+                  </div>
+                  <span class="tag tag-set">${esc(t.status)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 style="margin:0 0 8px;font-size:16px;font-weight:900;">Singapore Support Hotlines</h2>
+            <div class="stack" style="gap:7px;">
+              ${HOTLINES.map((h) => `
+                <div class="ticket-row">
+                  <strong class="small">${esc(h.name)}</strong>
+                  <div class="xs" style="color:var(--indigo-dark);font-weight:700;">${esc(h.detail)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      // =====================================================================
+      // VIEW 5: PROFILE & SETTINGS
+      // =====================================================================
+      function renderProfile() {
+        return `
+          <section class="card">
+            <div class="row">
+              <span class="pip-float">${pipSvg('cheering', 68)}</span>
+              <div>
+                <span class="tag tag-demo">Guardian Sticker</span>
+                <h2 style="margin:4px 0 2px;font-size:18px;font-weight:900;">Pip &amp; Squad Save</h2>
+                <div class="xs muted">Best Combo: x${state.bestCombo} • Scans: ${state.scans} • Tickets: ${state.tickets.length}</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3 style="margin:0 0 8px;font-size:15px;font-weight:900;">Age-Appropriate Mode</h3>
+            <div class="row">
+              <button type="button" class="gbtn ${state.ageMode === '13-16' ? 'gbtn-primary' : 'gbtn-ghost'} gbtn-sm" data-age="13-16">Youth 13–16</button>
+              <button type="button" class="gbtn ${state.ageMode === '17-24' ? 'gbtn-primary' : 'gbtn-ghost'} gbtn-sm" data-age="17-24">Youth 17–24</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3 style="margin:0 0 8px;font-size:15px;font-weight:900;">Badges</h3>
+            <div class="stack" style="gap:7px;">
+              ${BADGES.map((b) => {
+                const unlocked = b.ok(state);
+                return `
+                  <div class="ticket-row between" style="background:${unlocked ? 'var(--ok-soft)' : 'var(--surface-2)'};">
+                    <div>
+                      <strong class="small">${esc(b.name)}</strong>
+                      <div class="xs muted">${esc(b.desc)}</div>
+                    </div>
+                    <span class="tag ${unlocked ? 'tag-set' : 'tag-demo'}">${unlocked ? 'Unlocked' : 'Locked'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="card">
+            <h3 style="margin:0 0 8px;font-size:15px;font-weight:900;">Save Controls</h3>
+            <div class="row">
+              <button type="button" class="gbtn gbtn-ghost gbtn-sm" id="export-save">Export JSON</button>
+              <button type="button" class="gbtn gbtn-danger gbtn-sm" id="open-reset">Reset Game</button>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderView() {
+        const vp = document.getElementById('viewport');
+        if (!vp) return;
+        switch (state.tab) {
+          case 'scan': vp.innerHTML = renderScan(); break;
+          case 'toolkit': vp.innerHTML = renderToolkit(); break;
+          case 'help': vp.innerHTML = renderHelp(); break;
+          case 'profile': vp.innerHTML = renderProfile(); break;
+          default: vp.innerHTML = renderQuest(); break;
+        }
+        renderHud();
+      }
+
+      // =====================================================================
+      // EVENT DELEGATION
+      // =====================================================================
+      function bindEvents() {
+        document.addEventListener('click', (e) => {
+          const tabBtn = e.target.closest('[data-tab]');
+          if (tabBtn) {
+            state.tab = tabBtn.dataset.tab;
+            questFeedback = null;
+            saveState();
+            renderView();
+            return;
+          }
+
+          if (e.target.closest('#hud-age-toggle')) {
+            state.ageMode = state.ageMode === '17-24' ? '13-16' : '17-24';
+            saveState();
+            renderView();
+            toast(`Mode: ${state.ageMode}`);
+            return;
+          }
+
+          if (e.target.closest('#pip-tap')) {
+            pipQuoteIdx = (pipQuoteIdx + 1) % PIP_QUOTES.length;
+            const anim = document.getElementById('pip-anim');
+            if (anim) {
+              anim.classList.remove('pip-bounce');
+              void anim.offsetWidth;
+              anim.classList.add('pip-bounce');
+            }
+            const qEl = document.getElementById('pip-quote');
+            if (qEl) qEl.textContent = PIP_QUOTES[pipQuoteIdx];
+            toast('Pip bounced!');
+            return;
+          }
+
+          const pickQ = e.target.closest('[data-pick-quest]');
+          if (pickQ) {
+            activeQuestId = pickQ.dataset.pickQuest;
+            questFeedback = null;
+            renderView();
+            return;
+          }
+
+          const qOpt = e.target.closest('[data-q-opt]');
+          if (qOpt) {
+            const idx = Number(qOpt.dataset.qOpt);
+            const q = allQuests().find((item) => item.id === activeQuestId) || BASE_QUESTS[0];
+            const opt = q.options[idx];
+            if (!opt) return;
+            if (opt.ok) {
+              const gain = q.xp * state.combo;
+              if (!state.cleared.includes(q.id)) {
+                state.cleared.push(q.id);
+                state.streak += 1;
+              }
+              state.xp += gain;
+              state.combo = Math.min(4, state.combo + 1);
+              state.bestCombo = Math.max(state.bestCombo, state.combo);
+              questFeedback = { ok: true, gain, why: opt.why };
+            } else {
+              state.hearts = Math.max(1, state.hearts - 1);
+              state.combo = 1;
+              questFeedback = { ok: false, gain: 0, why: opt.why };
+            }
+            saveState();
+            renderView();
+            return;
+          }
+
+          if (e.target.closest('#retry-quest-btn')) {
+            questFeedback = null;
+            renderView();
+            return;
+          }
+
+          if (e.target.closest('#next-quest-btn')) {
+            const qs = allQuests();
+            const next = qs.find((item) => !state.cleared.includes(item.id)) || qs[0];
+            activeQuestId = next.id;
+            questFeedback = null;
+            renderView();
+            return;
+          }
+
+          if (e.target.closest('#cq-add')) {
+            const tEl = document.getElementById('cq-title');
+            const aEl = document.getElementById('cq-action');
+            const cEl = document.getElementById('cq-copy');
+            const title = (tEl && tEl.value || '').trim();
+            const copy = (cEl && cEl.value || '').trim();
+            if (!title || !copy) {
+              toast('Enter title & scenario');
+              return;
+            }
+            const node = {
+              id: 'cq-' + Date.now(),
+              action: (aEl && aEl.value) || 'THINK',
+              xp: 30,
+              title,
+              chat: [{ who: 'Scenario', text: copy }],
+              copy: { '13-16': copy, '17-24': copy },
+              prompt: 'Safest first action?',
+              options: [
+                { text: 'Screenshot, pause & report if needed', ok: true, why: 'Evidence + calm escalation protects you.' },
+                { text: 'Click unknown links or share OTP', ok: false, why: 'High-risk exposure.' }
+              ]
+            };
+            state.customQuests.push(node);
+            activeQuestId = node.id;
+            questFeedback = null;
+            saveState();
+            renderView();
+            toast('Quest node added!');
+            return;
+          }
+
+          const sampleBtn = e.target.closest('[data-scan-sample]');
+          if (sampleBtn) {
+            const s = SCAN_SAMPLES[Number(sampleBtn.dataset.scanSample)];
+            const ta = document.getElementById('scan-input');
+            if (s && ta) ta.value = s.text;
+            return;
+          }
+
+          if (e.target.closest('#scan-run')) {
+            const ta = document.getElementById('scan-input');
+            lastScan = analyzeText(ta ? ta.value : '', !!previewName);
+            state.scans += 1;
+            state.xp += 10;
+            saveState();
+            renderView();
+            toast('Scanned (+10 XP)');
+            return;
+          }
+
+          if (e.target.closest('#scan-clear')) {
+            lastScan = null;
+            previewUrl = '';
+            previewName = '';
+            renderView();
+            return;
+          }
+
+          if (e.target.closest('#copy-scan-script')) {
+            if (lastScan) copyToClip(lastScan.script, 'Copied script');
+            return;
+          }
+
+          const copyScript = e.target.closest('[data-copy-script]');
+          if (copyScript) {
+            const item = SCRIPTS[Number(copyScript.dataset.copyScript)];
+            if (item) copyToClip(item.text, 'Copied script');
+            return;
+          }
+
+          const ageBtn = e.target.closest('[data-age]');
+          if (ageBtn) {
+            state.ageMode = ageBtn.dataset.age;
+            saveState();
+            renderView();
+            toast(`Age mode: ${state.ageMode}`);
+            return;
+          }
+
+          if (e.target.closest('#export-save')) {
+            copyToClip(JSON.stringify(state, null, 2), 'Exported JSON');
+            return;
+          }
+
+          if (e.target.closest('#open-reset')) {
+            const modal = document.getElementById('reset-modal');
+            const mPip = document.getElementById('modal-pip');
+            if (mPip) mPip.innerHTML = pipSvg('concerned', 48);
+            if (modal) modal.classList.add('open');
+            return;
+          }
+
+          if (e.target.closest('#reset-cancel')) {
+            const modal = document.getElementById('reset-modal');
+            if (modal) modal.classList.remove('open');
+            return;
+          }
+
+          if (e.target.closest('#reset-confirm')) {
+            state = defaultState();
+            activeQuestId = BASE_QUESTS[0].id;
+            questFeedback = null;
+            lastScan = null;
+            previewUrl = '';
+            previewName = '';
+            saveState();
+            const modal = document.getElementById('reset-modal');
+            if (modal) modal.classList.remove('open');
+            renderView();
+            toast('Save reset');
+          }
+        });
+
+        document.addEventListener('change', (e) => {
+          const chk = e.target.closest('[data-chk]');
+          if (chk) {
+            state.checklist[chk.dataset.chk] = !!chk.checked;
+            saveState();
+            toast('Checklist saved');
+            return;
+          }
+          if (e.target && e.target.id === 'scan-file') {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            previewName = file.name;
+            try { previewUrl = URL.createObjectURL(file); } catch (_err) { previewUrl = ''; }
+            renderView();
+            toast('Preview loaded');
+          }
+        });
+
+        document.addEventListener('submit', (e) => {
+          if (e.target && e.target.id === 'ticket-form') {
+            e.preventDefault();
+            const cat = document.getElementById('ticket-cat');
+            const plat = document.getElementById('ticket-plat');
+            if (!cat || !plat || !cat.value || !plat.value) {
+              toast('Pick category & platform');
+              return;
+            }
+            state.tickets.unshift({
+              id: 'SQ-' + Math.floor(100 + Math.random() * 900),
+              cat: cat.value,
+              platform: plat.value,
+              status: 'Logged (Demo)'
+            });
+            state.xp += 15;
+            saveState();
+            renderView();
+            toast('Ticket logged (+15 XP)');
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        buildDock();
+        bindEvents();
+        renderView();
+      });
+    })();
+  </script>
+</body>
+</html>
